@@ -39,12 +39,14 @@ func (c *UserController) listUsers(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte("Error to get Users"))
+		return
 	}
 
 	encoded, err := json.Marshal(userData)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte("Error to encode data"))
+		return
 	}
 
 	w.WriteHeader(http.StatusOK)
@@ -58,12 +60,14 @@ func (c *UserController) getUser(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte("Error to get User"))
+		return
 	}
 
 	encoded, err := json.Marshal(userData)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte("Error to encode data"))
+		return
 	}
 
 	w.WriteHeader(http.StatusOK)
