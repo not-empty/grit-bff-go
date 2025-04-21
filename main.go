@@ -8,11 +8,8 @@ import (
 
 func main() {
 	config.SetMSConfig()
-
 	app := server.NewAPIServer(":8080")
-
 	router := routes.GetRoutes()
 	app.SetRouter(router)
-
 	app.Run()
 }
