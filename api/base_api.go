@@ -10,7 +10,7 @@ type BaseApiInterface[T any] interface {
 	Create(data any) (any, error)
 	Delete(id string) (any, error)
 	GetOne(id string) (T, error)
-	List() ([]T, error)
+	List(string) ([]T, error)
 	Update(id string, data any) (any, error)
 }
 
@@ -32,13 +32,15 @@ func NewBaseApi[T any](
 	}
 }
 
-func (a *BaseApi[T]) List() ([]T, error) {
+func (a *BaseApi[T]) List(
+	filters string,
+) ([]T, error) {
 	return gritrequester.DoMsRequest[[]T](
 		a.State,
 		gritrequester.MsRequest{
 			MSName: a.ServiceName,
 			Method: http.MethodGet,
-			Path:   "/" + a.DomainName + "/list",
+			Path:   "/" + a.DomainName + "/list" + filters,
 			Body:   nil,
 		},
 		true,

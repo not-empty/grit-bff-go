@@ -8,15 +8,12 @@ import (
 )
 
 type UserServiceInterface interface {
-	Get() ([]User, error)
-	GetOne(string) (User, error)
 	Add(user UserRegister) error
 	Login(email string, password string) (token string, err error)
 }
 
 type UserService struct {
-	api      api.BaseApiInterface[User]
-	loginApi api.LoginApiInterface[User]
+	api api.BaseApiInterface[User]
 }
 
 func (s *UserService) Add(user UserRegister) (err error) {
@@ -31,28 +28,19 @@ func (s *UserService) Add(user UserRegister) (err error) {
 }
 
 func (s *UserService) Login(email string, password string) (string, error) {
-	user, err := s.loginApi.Login(email)
+	filter := "?filter=email:eql:" + email
+	user, err := s.api.List(filter)
 
-	if err != nil {
+	if err != nil || len(user) == 0 {
 		return "", err
 	}
 
-	validPassword := passwordhash.CheckPasswordHash(password, user.Password)
-
+	validPassword := passwordhash.CheckPasswordHash(password, user[0].Password)
 	if !validPassword {
 		return "", fmt.Errorf("invalid password")
 	}
 
-	//gerar jwt
 	token := "aoaksdoaskjd02k09dk2dk09wskdaś09dka0skdas0sd"
 
 	return token, nil
-}
-
-func (s *UserService) Get() ([]User, error) {
-	return s.api.List()
-}
-
-func (s *UserService) GetOne(id string) (User, error) {
-	return s.api.GetOne(id)
 }

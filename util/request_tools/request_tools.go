@@ -37,10 +37,10 @@ func ResponseHandler(w http.ResponseWriter, statusCode int, content any) {
 	}
 
 	var responseStructure struct {
-		message any
+		Message any `json:"message"`
 	}
 
-	responseStructure.message = content
+	responseStructure.Message = content
 	responseEncoded, err := json.Marshal(responseStructure)
 
 	if err != nil {
