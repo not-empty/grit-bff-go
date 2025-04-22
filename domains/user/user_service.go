@@ -13,7 +13,7 @@ type UserServiceInterface interface {
 }
 
 type UserService struct {
-	api api.BaseApiInterface[User]
+	Api api.BaseApiInterface[User]
 }
 
 func (s *UserService) Add(user UserRegister) (err error) {
@@ -22,14 +22,14 @@ func (s *UserService) Add(user UserRegister) (err error) {
 		return err
 	}
 
-	s.api.Create(user)
+	s.Api.Create(user)
 
 	return nil
 }
 
 func (s *UserService) Login(email string, password string) (string, error) {
 	filter := "?filter=email:eql:" + email
-	user, err := s.api.List(filter)
+	user, err := s.Api.List(filter)
 
 	if err != nil || len(user) == 0 {
 		return "", err

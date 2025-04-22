@@ -16,7 +16,7 @@ type UserController struct {
 func NewUserController() *UserController {
 	return &UserController{
 		service: &UserService{
-			api: api.NewBaseApi[User](
+			Api: api.NewBaseApi[User](
 				config.GetMSRequestState(),
 				"user",
 				"user",
