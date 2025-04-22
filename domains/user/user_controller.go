@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/not-empty/grit-bff/api"
-	"github.com/not-empty/grit-bff/config"
 	requesttools "github.com/not-empty/grit-bff/util/request_tools"
 )
 
@@ -13,24 +11,13 @@ type UserController struct {
 	service UserServiceInterface
 }
 
-func NewUserController() *UserController {
+func NewUserController(service UserServiceInterface) *UserController {
 	return &UserController{
-		service: &UserService{
-			Api: api.NewBaseApi[User](
-				config.GetMSRequestState(),
-				"user",
-				"user",
-			),
-		},
+		service: service,
 	}
 }
 
-func (c *UserController) RegisterRoutes(router *http.ServeMux) {
-	router.HandleFunc("POST /user/add", c.register)
-	router.HandleFunc("POST /user/login", c.login)
-}
-
-func (c *UserController) register(w http.ResponseWriter, r *http.Request) {
+func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
 	var userRegister UserRegister
 	var err error
 
@@ -44,10 +31,16 @@ func (c *UserController) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c.service.Add(userRegister)
+	err = c.service.Add(userRegister)
+	if err != nil {
+		requesttools.ResponseHandler(w, http.StatusInternalServerError, "Internal error")
+		return
+	}
+
+	requesttools.ResponseHandler(w, http.StatusNoContent, nil)
 }
 
-func (c *UserController) login(w http.ResponseWriter, r *http.Request) {
+func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 	var loginPayload struct {
 		Email    string `json:"email"`
 		Password string `json:"Password"`
