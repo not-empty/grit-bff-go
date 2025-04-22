@@ -100,7 +100,7 @@ func TestUserService_Login_Success(t *testing.T) {
 
 	service := user.UserService{Api: mock}
 
-	token, err := service.Login("user@example.com", password)
+	token, _, err := service.Login("user@example.com", password)
 	if err != nil {
 		t.Fatalf("expected no error, got: %v", err)
 	}
@@ -124,7 +124,7 @@ func TestUserService_Login_InvalidPassword(t *testing.T) {
 
 	service := user.UserService{Api: mock}
 
-	_, err := service.Login("user@example.com", "wrongpassword")
+	_, _, err := service.Login("user@example.com", "wrongpassword")
 	if err == nil || err.Error() != "invalid password" {
 		t.Errorf("expected 'invalid password' error, got: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestUserService_Login_UserNotFound(t *testing.T) {
 
 	service := user.UserService{Api: mock}
 
-	token, err := service.Login("notfound@example.com", "password")
+	token, _, err := service.Login("notfound@example.com", "password")
 
 	if err != nil {
 		t.Fatalf("expected no error for missing user, got: %v", err)
@@ -159,7 +159,7 @@ func TestUserService_Login_ListError(t *testing.T) {
 
 	service := user.UserService{Api: mock}
 
-	_, err := service.Login("user@example.com", "password")
+	_, _, err := service.Login("user@example.com", "password")
 	if err == nil {
 		t.Error("expected error when List returns error")
 	}

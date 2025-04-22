@@ -52,15 +52,15 @@ func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := c.service.Login(loginData.Email, loginData.Password)
+	token, refreshToken, err := c.service.Login(loginData.Email, loginData.Password)
 	if err != nil {
 		requesttools.ResponseHandler(w, http.StatusUnauthorized, "Invalid Credentials")
 		return
 	}
 
 	cookie := &http.Cookie{
-		Name:     "session_token",
-		Value:    token,
+		Name:     "X-refresh-token",
+		Value:    refreshToken,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
@@ -70,5 +70,8 @@ func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 
 	http.SetCookie(w, cookie)
 
-	requesttools.ResponseHandler(w, http.StatusOK, token)
+	tokenResponse := make(map[string]string)
+	tokenResponse["token"] = token
+
+	requesttools.ResponseHandler(w, http.StatusOK, tokenResponse)
 }

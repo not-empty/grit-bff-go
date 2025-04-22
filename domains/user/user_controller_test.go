@@ -13,7 +13,7 @@ import (
 // Mock do serviço
 type MockService struct {
 	AddFunc   func(user.UserRegister) error
-	LoginFunc func(email, password string) (string, error)
+	LoginFunc func(email, password string) (string, string, error)
 }
 
 func (m *MockService) Add(u user.UserRegister) error {
@@ -23,11 +23,11 @@ func (m *MockService) Add(u user.UserRegister) error {
 	return nil
 }
 
-func (m *MockService) Login(email, password string) (string, error) {
+func (m *MockService) Login(email, password string) (string, string, error) {
 	if m.LoginFunc != nil {
 		return m.LoginFunc(email, password)
 	}
-	return "mock-token", nil
+	return "mock-token", "mock-refresh-token", nil
 }
 
 func TestRegister_Success(t *testing.T) {
@@ -54,8 +54,8 @@ func TestRegister_Success(t *testing.T) {
 
 func TestLogin_Success(t *testing.T) {
 	mockService := &MockService{
-		LoginFunc: func(email, password string) (string, error) {
-			return "fake-token", nil
+		LoginFunc: func(email, password string) (string, string, error) {
+			return "fake-token", "fake-refresh-token", nil
 		},
 	}
 

@@ -2,14 +2,16 @@ package user
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/not-empty/grit-bff/api"
+	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 	passwordhash "github.com/not-empty/grit-bff/util/password_hash"
 )
 
 type UserServiceInterface interface {
 	Add(user UserRegister) error
-	Login(email string, password string) (token string, err error)
+	Login(email string, password string) (token string, refreshToken string, err error)
 }
 
 type UserService struct {
@@ -27,20 +29,28 @@ func (s *UserService) Add(user UserRegister) (err error) {
 	return nil
 }
 
-func (s *UserService) Login(email string, password string) (string, error) {
+func (s *UserService) Login(email string, password string) (token string, refreshToken string, err error) {
 	filter := "?filter=email:eql:" + email
 	user, err := s.Api.List(filter)
 
 	if err != nil || len(user) == 0 {
-		return "", err
+		return "", "", err
 	}
 
 	validPassword := passwordhash.CheckPasswordHash(password, user[0].Password)
 	if !validPassword {
-		return "", fmt.Errorf("invalid password")
+		return "", "", fmt.Errorf("invalid password")
 	}
 
-	token := "aoaksdoaskjd02k09dk2dk09wskdaś09dka0skdas0sd"
+	token, err = authjwt.GenerateToken(user[0].ID, 15*time.Minute)
+	if err != nil {
+		return "", "", err
+	}
 
-	return token, nil
+	refreshToken, err = authjwt.GenerateToken(user[0].ID, 12*time.Hour)
+	if err != nil {
+		return "", "", err
+	}
+
+	return token, refreshToken, nil
 }
