@@ -75,3 +75,21 @@ func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 
 	requesttools.ResponseHandler(w, http.StatusOK, tokenResponse)
 }
+
+func (c *UserController) Refresh(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("X-refresh-token")
+	if err != nil || cookie.Value == "" {
+		requesttools.ResponseHandler(w, http.StatusUnauthorized, "refresh token missing")
+		return
+	}
+
+	newToken, err := c.service.Refresh(cookie.Value)
+	if err != nil {
+		requesttools.ResponseHandler(w, http.StatusUnauthorized, "Error to generete nem token")
+		return
+	}
+
+	tokenResponse := make(map[string]string)
+	tokenResponse["token"] = newToken
+	requesttools.ResponseHandler(w, http.StatusOK, tokenResponse)
+}

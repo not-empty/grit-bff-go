@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/bradfitz/gomemcache/memcache"
 	"github.com/not-empty/grit-bff/api"
 	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 	passwordhash "github.com/not-empty/grit-bff/util/password_hash"
@@ -12,10 +13,12 @@ import (
 type UserServiceInterface interface {
 	Add(user UserRegister) error
 	Login(email string, password string) (token string, refreshToken string, err error)
+	Refresh(refreshToken string) (newAccessToken string, err error)
 }
 
 type UserService struct {
-	Api api.BaseApiInterface[User]
+	Cache *memcache.Client
+	Api   api.BaseApiInterface[User]
 }
 
 func (s *UserService) Add(user UserRegister) (err error) {
@@ -52,5 +55,37 @@ func (s *UserService) Login(email string, password string) (token string, refres
 		return "", "", err
 	}
 
-	return token, refreshToken, nil
+	err = s.Cache.Set(&memcache.Item{
+		Key:        refreshToken,
+		Value:      []byte(user[0].ID),
+		Expiration: int32(43200), //12 hours
+	})
+
+	return token, refreshToken, err
+}
+
+func (s *UserService) Refresh(refreshToken string) (newAccessToken string, err error) {
+	userID, timeLeft, err := authjwt.ValidateToken(refreshToken)
+	if err != nil || timeLeft == 0 {
+		return "", fmt.Errorf("invalid refresh token: %w", err)
+	}
+
+	_, err = s.Cache.Get(refreshToken)
+	if err != nil {
+		if err == memcache.ErrCacheMiss {
+			return "", fmt.Errorf("refresh token not found or expired")
+		}
+		return "", fmt.Errorf("error accessing cache: %w", err)
+	}
+
+	if userID == "" {
+		return "", fmt.Errorf("invalid token payload")
+	}
+
+	newAccessToken, err = authjwt.GenerateToken(userID, 15*time.Minute)
+	if err != nil {
+		return "", fmt.Errorf("could not generate new access token: %w", err)
+	}
+
+	return newAccessToken, nil
 }

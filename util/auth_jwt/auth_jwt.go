@@ -2,14 +2,20 @@ package authjwt
 
 import (
 	"errors"
+	"fmt"
+	"os"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var tokenSecret string = "asodmasmdoasodmaosd34530453j4r9fnsomdscs"
-
 func GenerateToken(userID string, expiresIn time.Duration) (string, error) {
+	tokenSecret := os.Getenv("JWT_SECRET")
+
+	if len(tokenSecret) == 0 {
+		return "", fmt.Errorf("empty jwt secret")
+	}
+
 	hmacSampleSecret := []byte(tokenSecret)
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
@@ -23,6 +29,11 @@ func GenerateToken(userID string, expiresIn time.Duration) (string, error) {
 }
 
 func ValidateToken(tokenStr string) (string, int64, error) {
+	tokenSecret := os.Getenv("JWT_SECRET")
+	if len(tokenSecret) == 0 {
+		return "", 0, fmt.Errorf("empty jwt secret")
+	}
+
 	token, err := jwt.ParseWithClaims(tokenStr, &jwt.RegisteredClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("invalid signing method")

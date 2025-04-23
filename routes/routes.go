@@ -6,6 +6,8 @@ import (
 	"github.com/not-empty/grit-bff/api"
 	"github.com/not-empty/grit-bff/config"
 	"github.com/not-empty/grit-bff/domains/user"
+	"github.com/not-empty/grit-bff/infra"
+	"github.com/not-empty/grit-bff/middleware"
 )
 
 func GetRoutes() *http.ServeMux {
@@ -17,12 +19,14 @@ func GetRoutes() *http.ServeMux {
 			"user",
 			"user",
 		),
+		Cache: infra.GetMemcacheClient(),
 	}
 
 	userController := user.NewUserController(userService)
 
-	router.HandleFunc("POST /user/add", userController.Register)
-	router.HandleFunc("POST /user/login", userController.Login)
+	router.Handle("POST /user/add", middleware.ClosedChain(userController.Register))
+	router.HandleFunc("POST /auth/login", userController.Login)
+	router.HandleFunc("POST /auth/refresh", userController.Refresh)
 
 	return router
 }
