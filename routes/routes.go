@@ -10,7 +10,7 @@ import (
 	"github.com/not-empty/grit-bff/middleware"
 )
 
-func GetRoutes() *http.ServeMux {
+func GetRoutes(cacheClient cache.CacheClient) *http.ServeMux {
 	router := http.NewServeMux()
 
 	userService := &user.UserService{
@@ -19,7 +19,7 @@ func GetRoutes() *http.ServeMux {
 			"user",
 			"user",
 		),
-		Cache: cache.GetMemcacheClient(),
+		Cache: cacheClient,
 	}
 
 	userController := user.NewUserController(userService)

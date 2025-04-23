@@ -28,9 +28,9 @@ func (s *UserService) Add(user UserRegister) (err error) {
 		return err
 	}
 
-	s.Api.Create(user)
+	_, err = s.Api.Create(user)
 
-	return nil
+	return err
 }
 
 func (s *UserService) Login(email string, password string) (token string, refreshToken string, err error) {
@@ -51,10 +51,7 @@ func (s *UserService) Login(email string, password string) (token string, refres
 		return "", "", err
 	}
 
-	refreshToken, err = authjwt.GenerateToken(user[0].ID, 12*time.Hour, true)
-	if err != nil {
-		return "", "", err
-	}
+	refreshToken, _ = authjwt.GenerateToken(user[0].ID, 12*time.Hour, true)
 
 	err = s.Cache.Set(&memcache.Item{
 		Key:        refreshToken,

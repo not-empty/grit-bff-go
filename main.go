@@ -15,14 +15,17 @@ import (
 func main() {
 	err := godotenv.Load()
 	if err != nil {
-		log.Fatal("Error loading .env file")
+		log.Fatalln("Error loading .env file")
 	}
 
-	cache.MemcacheConnect(os.Getenv("MEMCACHE_HOST"))
+	memcacheClient, err := cache.MemcacheConnect(os.Getenv("MEMCACHE_HOST"))
+	if err != nil {
+		log.Fatalln("Error to connect to memcache")
+	}
 
 	config.SetMSConfig()
 	app := server.NewAPIServer(":8080")
-	router := routes.GetRoutes()
+	router := routes.GetRoutes(memcacheClient)
 	app.SetRouter(router)
 
 	app.SetMiddlewares(middleware.RecoverMiddleware)

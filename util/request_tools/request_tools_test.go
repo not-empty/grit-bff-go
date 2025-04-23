@@ -36,7 +36,7 @@ func TestValidateDate_ValidInput(t *testing.T) {
 }
 
 func TestValidateDate_InvalidInput(t *testing.T) {
-	jsonStr := `{"name":"","age":-1}`
+	jsonStr := `{"name":"","age":30`
 	body := io.NopCloser(strings.NewReader(jsonStr))
 
 	var input SampleStruct
@@ -86,6 +86,24 @@ func TestResponseHandler_InternalError(t *testing.T) {
 	content := make(chan int)
 
 	requesttools.ResponseHandler(rr, http.StatusOK, content)
+
+	if http.StatusInternalServerError != rr.Code {
+		t.Errorf("Expected status to be 500 but got: %d", rr.Code)
+	}
+
+	contain := strings.Contains(rr.Body.String(), `Internal Error`)
+	if !contain {
+		t.Errorf("Response message not contain 'Internal Error' but have: %s", rr.Body.String())
+	}
+}
+
+func TestResponseHandler_InternalErrorInMarshal(t *testing.T) {
+	rr := httptest.NewRecorder()
+
+	// channel não é serializável em JSON
+	content := make(chan int)
+
+	requesttools.ResponseHandler(rr, http.StatusBadRequest, content)
 
 	if http.StatusInternalServerError != rr.Code {
 		t.Errorf("Expected status to be 500 but got: %d", rr.Code)

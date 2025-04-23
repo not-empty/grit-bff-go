@@ -1,7 +1,7 @@
 package cache
 
 import (
-	"log"
+	"fmt"
 
 	"github.com/bradfitz/gomemcache/memcache"
 )
@@ -12,23 +12,13 @@ type CacheClient interface {
 	Ping() error
 }
 
-var mc CacheClient
+// MemcacheConnect tries to connect and returns the client or an error
+func MemcacheConnect(host string) (CacheClient, error) {
+	client := memcache.New(host)
 
-func MemcacheConnect(host string) CacheClient {
-	if mc != nil {
-		return mc
+	if err := client.Ping(); err != nil {
+		return nil, fmt.Errorf("error connecting to memcache instance: %w", err)
 	}
 
-	mc = memcache.New(host)
-
-	err := mc.Ping()
-	if err != nil {
-		log.Fatalln("Error to conect to memcache instance", err.Error())
-	}
-
-	return mc
-}
-
-func GetMemcacheClient() CacheClient {
-	return mc
+	return client, nil
 }
