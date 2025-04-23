@@ -2,8 +2,10 @@ package user_test
 
 import (
 	"errors"
+	"os"
 	"testing"
 
+	"github.com/bradfitz/gomemcache/memcache"
 	"github.com/not-empty/grit-bff/domains/user"
 	passwordhash "github.com/not-empty/grit-bff/util/password_hash"
 )
@@ -53,6 +55,36 @@ func (m *MockApi) Update(id string, data any) (any, error) {
 	return nil, nil
 }
 
+type CacheMock struct {
+	SetFunc  func(item *memcache.Item) error
+	GetFunc  func(key string) (*memcache.Item, error)
+	PingFunc func() error
+}
+
+func (c *CacheMock) Set(item *memcache.Item) error {
+	if c.SetFunc != nil {
+		return c.SetFunc(item)
+	}
+
+	return nil
+}
+
+func (c *CacheMock) Get(key string) (*memcache.Item, error) {
+	if c.GetFunc != nil {
+		return c.GetFunc(key)
+	}
+
+	return nil, nil
+}
+
+func (c *CacheMock) Ping() error {
+	if c.PingFunc != nil {
+		return c.PingFunc()
+	}
+
+	return nil
+}
+
 // ---------- TESTES ----------
 
 func TestUserService_Add(t *testing.T) {
@@ -65,7 +97,9 @@ func TestUserService_Add(t *testing.T) {
 		},
 	}
 
-	service := user.UserService{Api: mock}
+	cacheMock := &CacheMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock}
 	input := user.UserRegister{
 		Email:    "test@example.com",
 		Password: "plaintext",
@@ -87,6 +121,11 @@ func TestUserService_Add(t *testing.T) {
 }
 
 func TestUserService_Login_Success(t *testing.T) {
+	err := os.Setenv("JWT_SECRET", "my_test_secret")
+	if err != nil {
+		t.Fatalf("failed to set env: %v", err)
+	}
+
 	password := "secret123"
 	hashed, _ := passwordhash.HashPassword(password)
 
@@ -98,7 +137,9 @@ func TestUserService_Login_Success(t *testing.T) {
 		},
 	}
 
-	service := user.UserService{Api: mock}
+	cacheMock := &CacheMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock}
 
 	token, _, err := service.Login("user@example.com", password)
 	if err != nil {
@@ -122,7 +163,9 @@ func TestUserService_Login_InvalidPassword(t *testing.T) {
 		},
 	}
 
-	service := user.UserService{Api: mock}
+	cacheMock := &CacheMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock}
 
 	_, _, err := service.Login("user@example.com", "wrongpassword")
 	if err == nil || err.Error() != "invalid password" {
@@ -137,7 +180,9 @@ func TestUserService_Login_UserNotFound(t *testing.T) {
 		},
 	}
 
-	service := user.UserService{Api: mock}
+	cacheMock := &CacheMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock}
 
 	token, _, err := service.Login("notfound@example.com", "password")
 
@@ -157,7 +202,9 @@ func TestUserService_Login_ListError(t *testing.T) {
 		},
 	}
 
-	service := user.UserService{Api: mock}
+	cacheMock := &CacheMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock}
 
 	_, _, err := service.Login("user@example.com", "password")
 	if err == nil {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/bradfitz/gomemcache/memcache"
 	"github.com/not-empty/grit-bff/api"
+	"github.com/not-empty/grit-bff/cache"
 	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 	passwordhash "github.com/not-empty/grit-bff/util/password_hash"
 )
@@ -17,7 +18,7 @@ type UserServiceInterface interface {
 }
 
 type UserService struct {
-	Cache *memcache.Client
+	Cache cache.CacheClient
 	Api   api.BaseApiInterface[User]
 }
 

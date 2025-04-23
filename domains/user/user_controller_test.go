@@ -12,8 +12,9 @@ import (
 
 // Mock do serviço
 type MockService struct {
-	AddFunc   func(user.UserRegister) error
-	LoginFunc func(email, password string) (string, string, error)
+	AddFunc     func(user.UserRegister) error
+	LoginFunc   func(email, password string) (string, string, error)
+	RefreshFunc func(token string) (string, error)
 }
 
 func (m *MockService) Add(u user.UserRegister) error {
@@ -28,6 +29,14 @@ func (m *MockService) Login(email, password string) (string, string, error) {
 		return m.LoginFunc(email, password)
 	}
 	return "mock-token", "mock-refresh-token", nil
+}
+
+func (m *MockService) Refresh(refreshToken string) (token string, err error) {
+	if m.RefreshFunc != nil {
+		return m.Refresh(token)
+	}
+
+	return "", nil
 }
 
 func TestRegister_Success(t *testing.T) {
@@ -82,11 +91,11 @@ func TestLogin_Success(t *testing.T) {
 	cookies := rr.Result().Cookies()
 	found := false
 	for _, c := range cookies {
-		if c.Name == "session_token" && c.Value == "fake-token" {
+		if c.Name == "X-refresh-token" && c.Value == "fake-refresh-token" {
 			found = true
 		}
 	}
 	if !found {
-		t.Error("expected session_token cookie with value 'fake-token'")
+		t.Error("expected X-refresh-token cookie with value 'fake-refresh-token'")
 	}
 }

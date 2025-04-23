@@ -1,4 +1,4 @@
-package infra
+package cache
 
 import (
 	"log"
@@ -6,9 +6,15 @@ import (
 	"github.com/bradfitz/gomemcache/memcache"
 )
 
-var mc *memcache.Client
+type CacheClient interface {
+	Set(item *memcache.Item) error
+	Get(key string) (*memcache.Item, error)
+	Ping() error
+}
 
-func MemcacheConnect(host string) *memcache.Client {
+var mc CacheClient
+
+func MemcacheConnect(host string) CacheClient {
 	if mc != nil {
 		return mc
 	}
@@ -23,6 +29,6 @@ func MemcacheConnect(host string) *memcache.Client {
 	return mc
 }
 
-func GetMemcacheClient() *memcache.Client {
+func GetMemcacheClient() CacheClient {
 	return mc
 }

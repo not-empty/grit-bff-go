@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"github.com/not-empty/grit-bff/api"
+	"github.com/not-empty/grit-bff/cache"
 	"github.com/not-empty/grit-bff/config"
 	"github.com/not-empty/grit-bff/domains/user"
-	"github.com/not-empty/grit-bff/infra"
 	"github.com/not-empty/grit-bff/middleware"
 )
 
@@ -19,7 +19,7 @@ func GetRoutes() *http.ServeMux {
 			"user",
 			"user",
 		),
-		Cache: infra.GetMemcacheClient(),
+		Cache: cache.GetMemcacheClient(),
 	}
 
 	userController := user.NewUserController(userService)

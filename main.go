@@ -5,8 +5,8 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
+	"github.com/not-empty/grit-bff/cache"
 	"github.com/not-empty/grit-bff/config"
-	"github.com/not-empty/grit-bff/infra"
 	"github.com/not-empty/grit-bff/middleware"
 	"github.com/not-empty/grit-bff/routes"
 	"github.com/not-empty/grit-bff/server"
@@ -18,7 +18,7 @@ func main() {
 		log.Fatal("Error loading .env file")
 	}
 
-	infra.MemcacheConnect(os.Getenv("MEMCACHE_HOST"))
+	cache.MemcacheConnect(os.Getenv("MEMCACHE_HOST"))
 
 	config.SetMSConfig()
 	app := server.NewAPIServer(":8080")
