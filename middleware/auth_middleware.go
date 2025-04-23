@@ -22,7 +22,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		userID, _, err := authjwt.ValidateToken(token)
+		userID, _, err := authjwt.ValidateToken(token, false)
 		if err != nil {
 			http.Error(w, "Invalid or expired token", http.StatusUnauthorized)
 			return

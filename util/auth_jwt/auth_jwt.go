@@ -9,7 +9,12 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func GenerateToken(userID string, expiresIn time.Duration) (string, error) {
+type CustomClaims struct {
+	IsRefreshToken bool `json:"is_refresh_token"`
+	jwt.RegisteredClaims
+}
+
+func GenerateToken(userID string, expiresIn time.Duration, isRefreshToken bool) (string, error) {
 	tokenSecret := os.Getenv("JWT_SECRET")
 
 	if len(tokenSecret) == 0 {
@@ -18,23 +23,31 @@ func GenerateToken(userID string, expiresIn time.Duration) (string, error) {
 
 	hmacSampleSecret := []byte(tokenSecret)
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": userID,
-		"nbf": time.Now().Unix(),                // valido a partir de agora
-		"iat": time.Now().Unix(),                // emitido agora
-		"exp": time.Now().Add(expiresIn).Unix(), // expira em 15 minutos
-	})
+	now := time.Now()
+	claims := CustomClaims{
+		IsRefreshToken: isRefreshToken,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   userID,
+			ExpiresAt: jwt.NewNumericDate(now.Add(expiresIn)),
+			IssuedAt:  jwt.NewNumericDate(now),
+			NotBefore: jwt.NewNumericDate(now),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
 	return token.SignedString(hmacSampleSecret)
 }
 
-func ValidateToken(tokenStr string) (string, int64, error) {
+func ValidateToken(tokenStr string, isRefreshToken bool) (string, int64, error) {
 	tokenSecret := os.Getenv("JWT_SECRET")
 	if len(tokenSecret) == 0 {
 		return "", 0, fmt.Errorf("empty jwt secret")
 	}
 
-	token, err := jwt.ParseWithClaims(tokenStr, &jwt.RegisteredClaims{}, func(token *jwt.Token) (interface{}, error) {
+	claims := &CustomClaims{}
+
+	token, err := jwt.ParseWithClaims(tokenStr, claims, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("invalid signing method")
 		}
@@ -45,8 +58,7 @@ func ValidateToken(tokenStr string) (string, int64, error) {
 		return "", 0, err
 	}
 
-	claims, ok := token.Claims.(*jwt.RegisteredClaims)
-	if !ok || !token.Valid {
+	if !token.Valid {
 		return "", 0, errors.New("invalid token")
 	}
 
@@ -54,12 +66,12 @@ func ValidateToken(tokenStr string) (string, int64, error) {
 		return "", 0, errors.New("token expired")
 	}
 
+	if claims.IsRefreshToken != isRefreshToken {
+		return "", 0, errors.New("token type mismatch")
+	}
+
 	duration := time.Until(claims.ExpiresAt.Time)
 	minutesLeft := int64(duration.Minutes())
-
-	if minutesLeft < 0 {
-		return "", 0, errors.New("token expired")
-	}
 
 	return claims.Subject, minutesLeft, nil // Aqui retorna o userID
 }

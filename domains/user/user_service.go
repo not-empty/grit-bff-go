@@ -45,12 +45,12 @@ func (s *UserService) Login(email string, password string) (token string, refres
 		return "", "", fmt.Errorf("invalid password")
 	}
 
-	token, err = authjwt.GenerateToken(user[0].ID, 15*time.Minute)
+	token, err = authjwt.GenerateToken(user[0].ID, 15*time.Minute, false)
 	if err != nil {
 		return "", "", err
 	}
 
-	refreshToken, err = authjwt.GenerateToken(user[0].ID, 12*time.Hour)
+	refreshToken, err = authjwt.GenerateToken(user[0].ID, 12*time.Hour, true)
 	if err != nil {
 		return "", "", err
 	}
@@ -65,7 +65,7 @@ func (s *UserService) Login(email string, password string) (token string, refres
 }
 
 func (s *UserService) Refresh(refreshToken string) (newAccessToken string, err error) {
-	userID, timeLeft, err := authjwt.ValidateToken(refreshToken)
+	userID, timeLeft, err := authjwt.ValidateToken(refreshToken, true)
 	if err != nil || timeLeft == 0 {
 		return "", fmt.Errorf("invalid refresh token: %w", err)
 	}
@@ -82,7 +82,7 @@ func (s *UserService) Refresh(refreshToken string) (newAccessToken string, err e
 		return "", fmt.Errorf("invalid token payload")
 	}
 
-	newAccessToken, err = authjwt.GenerateToken(userID, 15*time.Minute)
+	newAccessToken, err = authjwt.GenerateToken(userID, 15*time.Minute, false)
 	if err != nil {
 		return "", fmt.Errorf("could not generate new access token: %w", err)
 	}
