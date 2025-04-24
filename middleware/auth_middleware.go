@@ -20,9 +20,15 @@ func AuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
+		jwtManager, err := authjwt.GetJwtManager()
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		userID, _, err := authjwt.ValidateToken(token, false)
+		userID, _, err := jwtManager.ValidateToken(token, false)
 		if err != nil {
 			http.Error(w, "Invalid or expired token", http.StatusUnauthorized)
 			return

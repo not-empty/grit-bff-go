@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/not-empty/grit-bff/api"
@@ -8,10 +9,16 @@ import (
 	"github.com/not-empty/grit-bff/config"
 	"github.com/not-empty/grit-bff/domains/user"
 	"github.com/not-empty/grit-bff/middleware"
+	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 )
 
 func GetRoutes(cacheClient cache.CacheClient) *http.ServeMux {
 	router := http.NewServeMux()
+
+	jwtInstance, err := authjwt.GetJwtManager()
+	if err != nil {
+		log.Fatalln("jwt was not instanciated")
+	}
 
 	userService := &user.UserService{
 		Api: api.NewBaseApi[user.User](
@@ -19,7 +26,8 @@ func GetRoutes(cacheClient cache.CacheClient) *http.ServeMux {
 			"user",
 			"user",
 		),
-		Cache: cacheClient,
+		Cache:      cacheClient,
+		JwtManager: jwtInstance,
 	}
 
 	userController := user.NewUserController(userService)

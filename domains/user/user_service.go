@@ -18,8 +18,9 @@ type UserServiceInterface interface {
 }
 
 type UserService struct {
-	Cache cache.CacheClient
-	Api   api.BaseApiInterface[User]
+	Cache      cache.CacheClient
+	Api        api.BaseApiInterface[User]
+	JwtManager authjwt.JwtManager
 }
 
 func (s *UserService) Add(user UserRegister) (err error) {
@@ -46,12 +47,12 @@ func (s *UserService) Login(email string, password string) (token string, refres
 		return "", "", fmt.Errorf("invalid password")
 	}
 
-	token, err = authjwt.GenerateToken(user[0].ID, 15*time.Minute, false)
+	token, err = s.JwtManager.GenerateToken(user[0].ID, 15*time.Minute, false)
 	if err != nil {
 		return "", "", err
 	}
 
-	refreshToken, _ = authjwt.GenerateToken(user[0].ID, 12*time.Hour, true)
+	refreshToken, _ = s.JwtManager.GenerateToken(user[0].ID, 12*time.Hour, true)
 
 	err = s.Cache.Set(&memcache.Item{
 		Key:        refreshToken,
@@ -63,7 +64,7 @@ func (s *UserService) Login(email string, password string) (token string, refres
 }
 
 func (s *UserService) Refresh(refreshToken string) (newAccessToken string, err error) {
-	userID, timeLeft, err := authjwt.ValidateToken(refreshToken, true)
+	userID, timeLeft, err := s.JwtManager.ValidateToken(refreshToken, true)
 	if err != nil || timeLeft == 0 {
 		return "", fmt.Errorf("invalid refresh token: %w", err)
 	}
@@ -80,7 +81,7 @@ func (s *UserService) Refresh(refreshToken string) (newAccessToken string, err e
 		return "", fmt.Errorf("invalid token payload")
 	}
 
-	newAccessToken, err = authjwt.GenerateToken(userID, 15*time.Minute, false)
+	newAccessToken, err = s.JwtManager.GenerateToken(userID, 15*time.Minute, false)
 	if err != nil {
 		return "", fmt.Errorf("could not generate new access token: %w", err)
 	}

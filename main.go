@@ -10,6 +10,7 @@ import (
 	"github.com/not-empty/grit-bff/middleware"
 	"github.com/not-empty/grit-bff/routes"
 	"github.com/not-empty/grit-bff/server"
+	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 )
 
 func main() {
@@ -22,6 +23,12 @@ func main() {
 	if err != nil {
 		log.Fatalln("Error to connect to memcache")
 	}
+
+	jwtManager, err := authjwt.NewDefaultJwtManager()
+	if err != nil {
+		log.Fatalln("Error initialize jwt manager", err.Error())
+	}
+	authjwt.SetJwtManager(jwtManager)
 
 	config.SetMSConfig()
 	app := server.NewAPIServer(":8080")

@@ -2,7 +2,9 @@ package user_test
 
 import (
 	"errors"
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,6 +89,27 @@ func (c *CacheMock) Ping() error {
 	return nil
 }
 
+type JwtMock struct {
+	GenerateTokenFunc func(userID string, expiresIn time.Duration, isRefreshToken bool) (string, error)
+	ValidateTokenFunc func(token string, isRefreshToken bool) (string, int64, error)
+}
+
+func (j *JwtMock) GenerateToken(userID string, expiresIn time.Duration, isRefreshToken bool) (string, error) {
+	if j.GenerateTokenFunc != nil {
+		return j.GenerateTokenFunc(userID, expiresIn, isRefreshToken)
+	}
+
+	return "", nil
+}
+
+func (j *JwtMock) ValidateToken(token string, isRefreshToken bool) (string, int64, error) {
+	if j.ValidateTokenFunc != nil {
+		return j.ValidateTokenFunc(token, isRefreshToken)
+	}
+
+	return "", int64(0), nil
+}
+
 // ---------- TESTES ----------
 
 func TestUserService_Add(t *testing.T) {
@@ -101,7 +124,14 @@ func TestUserService_Add(t *testing.T) {
 
 	cacheMock := &CacheMock{}
 
-	service := user.UserService{Api: mock, Cache: cacheMock}
+	jwtMock := &JwtMock{}
+
+	service := user.UserService{
+		Api:        mock,
+		Cache:      cacheMock,
+		JwtManager: jwtMock,
+	}
+
 	input := user.UserRegister{
 		Email:    "test@example.com",
 		Password: "plaintext",
@@ -134,7 +164,9 @@ func TestUserService_Add_error_to_hash_password(t *testing.T) {
 
 	cacheMock := &CacheMock{}
 
-	service := user.UserService{Api: mock, Cache: cacheMock}
+	jwtMock := &JwtMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock, JwtManager: jwtMock}
 	input := user.UserRegister{
 		Email:    "test@example.com",
 		Password: "plaintext",
@@ -174,7 +206,13 @@ func TestUserService_Login_Success(t *testing.T) {
 
 	cacheMock := &CacheMock{}
 
-	service := user.UserService{Api: mock, Cache: cacheMock}
+	jwtMock := &JwtMock{
+		GenerateTokenFunc: func(userID string, expiresIn time.Duration, isRefreshToken bool) (string, error) {
+			return "token-test", nil
+		},
+	}
+
+	service := user.UserService{Api: mock, Cache: cacheMock, JwtManager: jwtMock}
 
 	token, _, err := service.Login("user@example.com", password)
 	if err != nil {
@@ -182,6 +220,43 @@ func TestUserService_Login_Success(t *testing.T) {
 	}
 
 	if token == "" {
+		t.Error("expected token, got empty string")
+	}
+}
+
+func TestUserService_Login_Error_In_JWT(t *testing.T) {
+	err := os.Setenv("JWT_SECRET", "my_test_secret")
+	if err != nil {
+		t.Fatalf("failed to set env: %v", err)
+	}
+
+	password := "secret123"
+	hashed, _ := passwordhash.HashPassword(password)
+
+	mock := &MockApi{
+		ListFunc: func(filter string) ([]user.User, error) {
+			return []user.User{
+				{Email: "user@example.com", Password: hashed},
+			}, nil
+		},
+	}
+
+	cacheMock := &CacheMock{}
+
+	jwtMock := &JwtMock{
+		GenerateTokenFunc: func(userID string, expiresIn time.Duration, isRefreshToken bool) (string, error) {
+			return "", fmt.Errorf("Error to generate token")
+		},
+	}
+
+	service := user.UserService{Api: mock, Cache: cacheMock, JwtManager: jwtMock}
+
+	token, _, err := service.Login("user@example.com", password)
+	if err == nil {
+		t.Fatalf("expected no error, got: %v", err)
+	}
+
+	if token != "" {
 		t.Error("expected token, got empty string")
 	}
 }
@@ -200,7 +275,9 @@ func TestUserService_Login_InvalidPassword(t *testing.T) {
 
 	cacheMock := &CacheMock{}
 
-	service := user.UserService{Api: mock, Cache: cacheMock}
+	jwtMock := &JwtMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock, JwtManager: jwtMock}
 
 	_, _, err := service.Login("user@example.com", "wrongpassword")
 	if err == nil || err.Error() != "invalid password" {
@@ -217,7 +294,9 @@ func TestUserService_Login_UserNotFound(t *testing.T) {
 
 	cacheMock := &CacheMock{}
 
-	service := user.UserService{Api: mock, Cache: cacheMock}
+	jwtMock := &JwtMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock, JwtManager: jwtMock}
 
 	token, _, err := service.Login("notfound@example.com", "password")
 
@@ -239,7 +318,9 @@ func TestUserService_Login_ListError(t *testing.T) {
 
 	cacheMock := &CacheMock{}
 
-	service := user.UserService{Api: mock, Cache: cacheMock}
+	jwtMock := &JwtMock{}
+
+	service := user.UserService{Api: mock, Cache: cacheMock, JwtManager: jwtMock}
 
 	_, _, err := service.Login("user@example.com", "password")
 	if err == nil {
@@ -250,27 +331,38 @@ func TestUserService_Login_ListError(t *testing.T) {
 func TestRefresh_Success(t *testing.T) {
 	expectedUserID := "user-123"
 
-	os.Setenv("JWT_SECRET", "teste-secret")
-	refreshToken, _ := authjwt.GenerateToken("testeId", 15*time.Minute, true)
-
 	cache := &CacheMock{
 		GetFunc: func(key string) (*memcache.Item, error) {
 			return &memcache.Item{Key: key, Value: []byte(expectedUserID)}, nil
 		},
 	}
 
-	service := &user.UserService{
-		Cache: cache,
-		Api:   &MockApi{},
+	jwtMock := &JwtMock{
+		GenerateTokenFunc: func(userID string, expiresIn time.Duration, isRefreshToken bool) (string, error) {
+			if isRefreshToken == false {
+				return "new token", nil
+			}
+
+			return "new refresh token", nil
+		},
+		ValidateTokenFunc: func(token string, isRefreshToken bool) (string, int64, error) {
+			return token, int64(15), nil
+		},
 	}
 
-	_, err := service.Refresh(refreshToken)
+	service := &user.UserService{
+		Cache:      cache,
+		Api:        &MockApi{},
+		JwtManager: jwtMock,
+	}
+
+	_, err := service.Refresh("test-refresh-token")
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 }
 
-func TestRefresh_InvidId(t *testing.T) {
+func TestRefresh_InvalidId(t *testing.T) {
 	expectedUserID := ""
 
 	os.Setenv("JWT_SECRET", "teste-secret")
@@ -282,13 +374,142 @@ func TestRefresh_InvidId(t *testing.T) {
 		},
 	}
 
+	jwtMock := &JwtMock{}
+
 	service := &user.UserService{
-		Cache: cache,
-		Api:   &MockApi{},
+		Cache:      cache,
+		Api:        &MockApi{},
+		JwtManager: jwtMock,
 	}
 
 	_, err := service.Refresh(refreshToken)
 	if err == nil {
 		t.Fatalf("expected no error, got %v", err)
+	}
+}
+
+func TestRefresh_TokenExpired(t *testing.T) {
+	cache := &CacheMock{}
+
+	jwtMock := &JwtMock{
+		ValidateTokenFunc: func(token string, isRefreshToken bool) (string, int64, error) {
+			return "user-123", 0, nil
+		},
+	}
+
+	service := &user.UserService{
+		Cache:      cache,
+		Api:        &MockApi{},
+		JwtManager: jwtMock,
+	}
+
+	_, err := service.Refresh("expired-token")
+	if err == nil || !strings.Contains(err.Error(), "invalid refresh token") {
+		t.Fatalf("expected error for expired token, got: %v", err)
+	}
+}
+
+func TestRefresh_CacheMiss(t *testing.T) {
+	cache := &CacheMock{
+		GetFunc: func(key string) (*memcache.Item, error) {
+			return nil, memcache.ErrCacheMiss
+		},
+	}
+
+	jwtMock := &JwtMock{
+		ValidateTokenFunc: func(token string, isRefreshToken bool) (string, int64, error) {
+			return "user-123", 15, nil
+		},
+	}
+
+	service := &user.UserService{
+		Cache:      cache,
+		Api:        &MockApi{},
+		JwtManager: jwtMock,
+	}
+
+	_, err := service.Refresh("missing-token")
+	if err == nil || !strings.Contains(err.Error(), "refresh token not found") {
+		t.Fatalf("expected cache miss error, got: %v", err)
+	}
+}
+
+func TestRefresh_CacheErr(t *testing.T) {
+	cache := &CacheMock{
+		GetFunc: func(key string) (*memcache.Item, error) {
+			return nil, fmt.Errorf("Error to get data")
+		},
+	}
+
+	jwtMock := &JwtMock{
+		ValidateTokenFunc: func(token string, isRefreshToken bool) (string, int64, error) {
+			return "user-123", 15, nil
+		},
+	}
+
+	service := &user.UserService{
+		Cache:      cache,
+		Api:        &MockApi{},
+		JwtManager: jwtMock,
+	}
+
+	_, err := service.Refresh("missing-token")
+	if err == nil || !strings.Contains(err.Error(), "Error to get data") {
+		t.Fatalf("Expected error to get data, got: %v", err)
+	}
+}
+
+func TestRefresh_EmptyUserID(t *testing.T) {
+	cache := &CacheMock{
+		GetFunc: func(key string) (*memcache.Item, error) {
+			return &memcache.Item{Key: key, Value: []byte("")}, nil
+		},
+	}
+
+	jwtMock := &JwtMock{
+		ValidateTokenFunc: func(token string, isRefreshToken bool) (string, int64, error) {
+			return "", 15, nil
+		},
+	}
+
+	service := &user.UserService{
+		Cache:      cache,
+		Api:        &MockApi{},
+		JwtManager: jwtMock,
+	}
+
+	_, err := service.Refresh("token")
+	if err == nil || !strings.Contains(err.Error(), "invalid token payload") {
+		t.Fatalf("expected invalid payload error, got: %v", err)
+	}
+}
+
+func TestRefresh_GenerateTokenFail(t *testing.T) {
+	expectedUserID := "user-123"
+
+	cache := &CacheMock{
+		GetFunc: func(key string) (*memcache.Item, error) {
+			return &memcache.Item{Key: key, Value: []byte(expectedUserID)}, nil
+		},
+	}
+
+	jwtMock := &JwtMock{
+		ValidateTokenFunc: func(token string, isRefreshToken bool) (string, int64, error) {
+			return expectedUserID, 15, nil
+		},
+		GenerateTokenFunc: func(userID string, expiresIn time.Duration, isRefreshToken bool) (string, error) {
+			return "", fmt.Errorf("generation failed")
+		},
+	}
+
+	service := &user.UserService{
+		Cache:      cache,
+		Api:        &MockApi{},
+		JwtManager: jwtMock,
+	}
+
+	_, err := service.Refresh("valid-token")
+	if err == nil || !strings.Contains(err.Error(), "could not generate new access token") {
+		t.Fatalf("expected token generation error, got: %v", err)
 	}
 }
