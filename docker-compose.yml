@@ -1,0 +1,21 @@
+services:
+  memcached:
+    image: memcached:latest
+    container_name: memcached
+    ports:
+      - "11211:11211"
+    restart: unless-stopped
+    command: memcached -m 64 -o modern  # 64MB de memória
+
+  go-dev:
+    build:
+      context: .
+      dockerfile: ops/dev/Dockerfile
+    container_name: go-dev
+    volumes:
+      - .:/app
+    working_dir: /app
+    ports:
+      - "8080:8080"  # Altere se sua app expõe outra porta
+    tty: true
+    stdin_open: true

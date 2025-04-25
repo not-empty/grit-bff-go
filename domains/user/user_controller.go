@@ -1,75 +1,95 @@
 package user
 
 import (
-	"encoding/json"
 	"net/http"
+	"time"
 
-	baseapi "github.com/not-empty/grit-bff/base_api"
-	"github.com/not-empty/grit-bff/config"
+	requesttools "github.com/not-empty/grit-bff/util/request_tools"
 )
-
-type UserServiceInterface interface {
-	Get() ([]User, error)
-	GetOne(string) (User, error)
-}
 
 type UserController struct {
 	service UserServiceInterface
 }
 
-func NewUserController() *UserController {
+func NewUserController(service UserServiceInterface) *UserController {
 	return &UserController{
-		service: &UserService{
-			api: &baseapi.BaseApi[User]{
-				State:       config.GetMSRequestState(),
-				ServiceName: "user",
-				DomainName:  "user",
-			},
-		},
+		service: service,
 	}
 }
 
-func (c *UserController) RegisterRoutes(router *http.ServeMux) {
-	router.HandleFunc("GET /user", c.listUsers)
-	router.HandleFunc("GET /user/{id}", c.getUser)
+func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
+	var userRegister UserRegister
+	var err error
+
+	userRegister, err = requesttools.ValidateDate(r.Body, userRegister)
+	if err != nil {
+		requesttools.ResponseHandler(
+			w,
+			http.StatusUnprocessableEntity,
+			"Invalid payload",
+		)
+		return
+	}
+
+	err = c.service.Add(userRegister)
+	if err != nil {
+		requesttools.ResponseHandler(w, http.StatusInternalServerError, "Internal error")
+		return
+	}
+
+	requesttools.ResponseHandler(w, http.StatusNoContent, nil)
 }
 
-func (c *UserController) listUsers(w http.ResponseWriter, r *http.Request) {
-	userData, err := c.service.Get()
+func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
+	var loginPayload struct {
+		Email    string `json:"email"`
+		Password string `json:"Password"`
+	}
+
+	loginData, err := requesttools.ValidateDate(r.Body, loginPayload)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte("Error to get Users"))
+		requesttools.ResponseHandler(w, http.StatusUnprocessableEntity, "InvalidData")
 		return
 	}
 
-	encoded, err := json.Marshal(userData)
+	token, refreshToken, err := c.service.Login(loginData.Email, loginData.Password)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte("Error to encode data"))
+		requesttools.ResponseHandler(w, http.StatusUnauthorized, "Invalid Credentials")
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Write(encoded)
+	cookie := &http.Cookie{
+		Name:     "X-refresh-token",
+		Value:    refreshToken,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  time.Now().Add(24 * time.Hour),
+	}
+
+	http.SetCookie(w, cookie)
+
+	tokenResponse := make(map[string]string)
+	tokenResponse["token"] = token
+
+	requesttools.ResponseHandler(w, http.StatusOK, tokenResponse)
 }
 
-func (c *UserController) getUser(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-
-	userData, err := c.service.GetOne(id)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte("Error to get User"))
+func (c *UserController) Refresh(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("X-refresh-token")
+	if err != nil || cookie.Value == "" {
+		requesttools.ResponseHandler(w, http.StatusUnauthorized, "refresh token missing")
 		return
 	}
 
-	encoded, err := json.Marshal(userData)
+	newToken, err := c.service.Refresh(cookie.Value)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte("Error to encode data"))
+		requesttools.ResponseHandler(w, http.StatusUnauthorized, "Error to generete nem token")
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Write(encoded)
+	tokenResponse := make(map[string]string)
+	tokenResponse["token"] = newToken
+	requesttools.ResponseHandler(w, http.StatusOK, tokenResponse)
 }

@@ -39,26 +39,6 @@ func (s *APIServer) Run() error {
 	return server.ListenAndServe()
 }
 
-func RequestLoggerMiddleware(next http.Handler) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		log.Printf("Method %s, Path: %s", r.Method, r.URL.Path)
-		next.ServeHTTP(w, r)
-	}
-}
-
-func RequireAuthMiddleware(next http.Handler) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		token := r.Header.Get("Authorization")
-
-		if token != "Bearer token" {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	}
-}
-
 type Middleware func(next http.Handler) http.HandlerFunc
 
 func (s *APIServer) applyMiddlewareChain(middlewares ...Middleware) Middleware {
