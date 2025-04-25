@@ -152,11 +152,8 @@ func TestUserService_Add(t *testing.T) {
 }
 
 func TestUserService_Add_error_to_hash_password(t *testing.T) {
-	var createdUser any
-
 	mock := &MockApi{
 		CreateFunc: func(data any) (any, error) {
-			createdUser = data
 			return nil, nil
 		},
 	}
@@ -168,21 +165,12 @@ func TestUserService_Add_error_to_hash_password(t *testing.T) {
 	service := user.UserService{Api: mock, Cache: cacheMock, JwtManager: jwtMock}
 	input := user.UserRegister{
 		Email:    "test@example.com",
-		Password: "plaintext",
+		Password: strings.Repeat("A", 100*1024*1024),
 	}
 
 	err := service.Add(input)
-	if err != nil {
+	if err == nil {
 		t.Fatalf("expected no error, got: %v", err)
-	}
-
-	if createdUser == nil {
-		t.Fatal("expected user to be passed to Create")
-	}
-
-	userCreated := createdUser.(user.UserRegister)
-	if userCreated.Password == "plaintext" {
-		t.Error("expected hashed password, got plaintext")
 	}
 }
 
