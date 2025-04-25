@@ -10,7 +10,6 @@ import (
 
 	"github.com/bradfitz/gomemcache/memcache"
 	"github.com/not-empty/grit-bff/domains/user"
-	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 	passwordhash "github.com/not-empty/grit-bff/util/password_hash"
 )
 
@@ -365,16 +364,17 @@ func TestRefresh_Success(t *testing.T) {
 func TestRefresh_InvalidId(t *testing.T) {
 	expectedUserID := ""
 
-	os.Setenv("JWT_SECRET", "teste-secret")
-	refreshToken, _ := authjwt.GenerateToken("", 15*time.Minute, true)
-
 	cache := &CacheMock{
 		GetFunc: func(key string) (*memcache.Item, error) {
 			return &memcache.Item{Key: key, Value: []byte(expectedUserID)}, nil
 		},
 	}
 
-	jwtMock := &JwtMock{}
+	jwtMock := &JwtMock{
+		ValidateTokenFunc: func(token string, isRefreshToken bool) (string, int64, error) {
+			return "", int64(8), nil
+		},
+	}
 
 	service := &user.UserService{
 		Cache:      cache,
@@ -382,7 +382,7 @@ func TestRefresh_InvalidId(t *testing.T) {
 		JwtManager: jwtMock,
 	}
 
-	_, err := service.Refresh(refreshToken)
+	_, err := service.Refresh("token")
 	if err == nil {
 		t.Fatalf("expected no error, got %v", err)
 	}

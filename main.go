@@ -28,10 +28,12 @@ func main() {
 	if err != nil {
 		log.Fatalln("Error initialize jwt manager", err.Error())
 	}
-	authjwt.SetJwtManager(jwtManager)
 
+	authjwt.SetJwtManager(jwtManager)
 	config.SetMSConfig()
+
 	app := server.NewAPIServer(":8080")
+
 	router := routes.GetRoutes(memcacheClient)
 	app.SetRouter(router)
 
