@@ -27,15 +27,9 @@ func GetAuthControllerInstance(cacheClient cache.CacheClient) *auth.Controller {
 }
 
 func GetExampleControllerInstance(cacheClient cache.CacheClient) *example.Controller {
-	jwtInstance, err := authjwt.GetJwtManager()
-	if err != nil {
-		log.Fatalln("jwt was not instanciated")
-	}
-
 	exampleService := &example.Service{
-		Api:        api.NewBaseApi[example.Example](config.GetMSRequestState(), "example", "example"),
-		Cache:      cacheClient,
-		JwtManager: jwtInstance,
+		Api:   api.NewBaseApi[example.Example](config.GetMSRequestState(), "example", "example"),
+		Cache: cacheClient,
 	}
 
 	return example.NewController(exampleService)

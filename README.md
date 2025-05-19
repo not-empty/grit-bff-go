@@ -56,6 +56,30 @@ CORS_ENDPOINTS=http://localhost:5137,http://localhost:5138
 
 If is necessary a custom validate like email and password, open `domains/auth/auth_service.go` and put your business code
 
+## Create new domain
+
+1. Copy example folder and rename to your domains name
+
+```sh
+cd domains
+cp -R example mydomain
+```
+
+2. Configure in `bootstrap/bootstrap.go` other function to create your controller
+
+```sh
+func Get{YourDomain}ControllerInstance(cacheClient cache.CacheClient) *{YourDomain}.Controller {
+	{YourDomain}Service := &{YourDomain}.Service{
+		Api:   api.NewBaseApi[{YourDomain}.{YourDomain}](config.GetMSRequestState(), "{YourDomain}", "{YourDomain}"),
+		Cache: cacheClient,
+	}
+
+	return {YourDomain}.NewController({YourDomain}Service)
+}
+```
+
+3. Configure route file (`routes/routes.go`) in `setWebRoutes` function
+
 ## Microservice config
 
 Add new config in `config/ms_config.go`
