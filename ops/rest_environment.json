@@ -1,0 +1,27 @@
+{
+	"id": "d01f5cf6-5dcc-48cb-b2d7-4ad1479d6ff0",
+	"name": "Grit - BFF",
+	"values": [
+		{
+			"key": "HOST",
+			"value": "localhost",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "PORT",
+			"value": "8080",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "TOKEN",
+			"value": "",
+			"type": "any",
+			"enabled": true
+		}
+	],
+	"_postman_variable_scope": "environment",
+	"_postman_exported_at": "2025-05-19T13:57:57.624Z",
+	"_postman_exported_using": "Postman/11.46.0"
+}

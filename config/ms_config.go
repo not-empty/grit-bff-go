@@ -7,17 +7,16 @@ import (
 )
 
 var confs gritrequester.StaticConfig
-
 var requestState *gritrequester.RequesterObj
 
 func SetMSConfig() {
 	confs = gritrequester.StaticConfig{}
 
-	confs.Set("user", gritrequester.MSAuthConf{
-		Token:   os.Getenv("SERVICE_USER_TOKEN"),
-		Secret:  os.Getenv("SERVICE_USER_SECRET"),
-		Context: os.Getenv("SERVICE_USER_CONTEXT"),
-		BaseUrl: os.Getenv("SERVICE_USER_URL"),
+	confs.Set("example", gritrequester.MSAuthConf{
+		Token:   os.Getenv("SERVICE_EXAMPLE_TOKEN"),
+		Secret:  os.Getenv("SERVICE_EXAMPLE_SECRET"),
+		Context: os.Getenv("SERVICE_EXAMPLE_CONTEXT"),
+		BaseUrl: os.Getenv("SERVICE_EXAMPLE_URL"),
 	})
 
 	requestState = gritrequester.NewRequestObj(confs)
