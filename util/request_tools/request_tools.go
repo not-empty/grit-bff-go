@@ -10,7 +10,7 @@ import (
 
 var validate *validator.Validate
 
-func ValidateDate[T any](requestBody io.ReadCloser, data T) (T, error) {
+func ValidateData[T any](requestBody io.ReadCloser, data T) (T, error) {
 	if validate == nil {
 		validate = validator.New(validator.WithRequiredStructEnabled())
 	}

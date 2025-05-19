@@ -3,14 +3,21 @@ package middleware
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 )
+
+var allowedOrigins = []string{os.Getenv("CORS_ENDPOINTS")}
 
 func CorsMiddleware(next http.Handler) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		accessMethods := "POST, GET, OPTIONS, PUT, DELETE, PATCH"
 		accessHeaders := "Content-Type, Accept, Accept-Language, Authorization, X-Requested-With, Context, Suffix"
 
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		origin := r.Header.Get("Origin")
+		if origin != "" && isOriginAllowed(origin) {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+		}
+
 		w.Header().Set("Access-Control-Allow-Methods", accessMethods)
 		w.Header().Set("Access-Control-Allow-Headers", accessHeaders)
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
@@ -33,4 +40,13 @@ func CorsMiddleware(next http.Handler) http.HandlerFunc {
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+func isOriginAllowed(origin string) bool {
+	for _, allowedOrigin := range allowedOrigins {
+		if origin == allowedOrigin || allowedOrigin == "*" {
+			return true
+		}
+	}
+	return false
 }
