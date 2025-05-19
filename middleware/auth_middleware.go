@@ -8,9 +8,9 @@ import (
 	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 )
 
-type contextKey string
-
-const ReferenceIDKey contextKey = "referenceID"
+type ContextKey struct {
+	ReferenceID string
+}
 
 func AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -39,7 +39,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), ReferenceIDKey, referenceID)
+		ctx := context.WithValue(r.Context(), ContextKey{}, ContextKey{ReferenceID: referenceID})
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
