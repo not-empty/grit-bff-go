@@ -4,9 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strings"
 )
-
-var allowedOrigins = []string{os.Getenv("CORS_ENDPOINTS")}
 
 func CorsMiddleware(next http.Handler) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -43,6 +42,8 @@ func CorsMiddleware(next http.Handler) http.HandlerFunc {
 }
 
 func isOriginAllowed(origin string) bool {
+	var allowedOrigins []string = strings.Split(os.Getenv("CORS_ENDPOINTS"), ",")
+
 	for _, allowedOrigin := range allowedOrigins {
 		if origin == allowedOrigin || allowedOrigin == "*" {
 			return true
