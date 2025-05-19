@@ -94,3 +94,7 @@ confs.Set("YOURDOMAIN", gritrequester.MSAuthConf{
 ```
 
 Put all values in `.env` file
+
+## Testing & Coverage
+
+If you are using a REST API software like Insomnia or Postman you can import the ./ops/rest_environment.json and ./ops/rest_collection.json files.
