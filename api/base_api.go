@@ -6,94 +6,142 @@ import (
 	gritrequester "github.com/not-empty/grit-requester"
 )
 
-type BaseApiInterface[T any] interface {
-	Create(data any) (any, error)
-	Delete(id string) (any, error)
-	GetOne(id string) (T, error)
-	List(string) ([]T, error)
-	Update(id string, data any) (any, error)
-}
-
-type BaseApi[T any] struct {
+type BaseApi struct {
 	State       *gritrequester.RequesterObj
 	ServiceName string
 	DomainName  string
 }
 
-func NewBaseApi[T any](
+type CreateResponse struct {
+	ID string `json:"id"`
+}
+
+func NewBaseApi(
 	State *gritrequester.RequesterObj,
 	ServiceName string,
 	DomainName string,
-) *BaseApi[T] {
-	return &BaseApi[T]{
+) *BaseApi {
+	return &BaseApi{
 		State:       State,
 		ServiceName: ServiceName,
 		DomainName:  DomainName,
 	}
 }
 
-func (a *BaseApi[T]) List(
+func List[T any](
+	base *BaseApi,
 	filters string,
-) ([]T, error) {
+) (gritrequester.ResponseData[[]T], error) {
 	return gritrequester.DoMsRequest[[]T](
-		a.State,
+		base.State,
 		gritrequester.MsRequest{
-			MSName: a.ServiceName,
+			MSName: base.ServiceName,
 			Method: http.MethodGet,
-			Path:   "/" + a.DomainName + "/list" + filters,
+			Path:   "/" + base.DomainName + "/list" + filters,
 			Body:   nil,
 		},
 		true,
 	)
 }
 
-func (a *BaseApi[T]) GetOne(id string) (T, error) {
-	return gritrequester.DoMsRequest[T](
-		a.State,
-		gritrequester.MsRequest{
-			MSName: a.ServiceName,
-			Method: http.MethodGet,
-			Path:   "/" + a.DomainName + "/detail/" + id,
-			Body:   nil,
-		},
-		true,
-	)
+type BulkPayload struct {
+	IDs []string `json:"ids"`
 }
 
-func (a *BaseApi[T]) Create(data any) (any, error) {
-	return gritrequester.DoMsRequest[any](
-		a.State,
+func Bulk[T any](
+	base *BaseApi,
+	ids []string,
+) (gritrequester.ResponseData[[]T], error) {
+	return gritrequester.DoMsRequest[[]T](
+		base.State,
 		gritrequester.MsRequest{
-			MSName: a.ServiceName,
+			MSName: base.ServiceName,
 			Method: http.MethodPost,
-			Path:   "/" + a.DomainName + "/add",
-			Body:   data,
+			Path:   "/" + base.DomainName + "/bulk",
+			Body:   BulkPayload{IDs: ids},
 		},
 		true,
 	)
 }
 
-func (a *BaseApi[T]) Update(id string, data any) (any, error) {
-	return gritrequester.DoMsRequest[any](
-		a.State,
+func GetOne[T any](
+	base *BaseApi,
+	id string,
+) (gritrequester.ResponseData[T], error) {
+	return gritrequester.DoMsRequest[T](
+		base.State,
 		gritrequester.MsRequest{
-			MSName: a.ServiceName,
-			Method: http.MethodPatch,
-			Path:   "/" + a.DomainName + "/edit/" + id,
-			Body:   data,
-		},
-		true,
-	)
-}
-
-func (a *BaseApi[T]) Delete(id string) (any, error) {
-	return gritrequester.DoMsRequest[[]T](
-		a.State,
-		gritrequester.MsRequest{
-			MSName: a.ServiceName,
-			Method: http.MethodDelete,
-			Path:   "/" + a.DomainName + "/delete/" + id,
+			MSName: base.ServiceName,
+			Method: http.MethodGet,
+			Path:   "/" + base.DomainName + "/detail/" + id,
 			Body:   nil,
+		},
+		true,
+	)
+}
+
+func Create(
+	base *BaseApi,
+	data any,
+) (gritrequester.ResponseData[CreateResponse], error) {
+	return gritrequester.DoMsRequest[CreateResponse](
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodPost,
+			Path:   "/" + base.DomainName + "/add",
+			Body:   data,
+		},
+		true,
+	)
+}
+
+func Update[T any](
+	base *BaseApi,
+	id string,
+	data any,
+) (gritrequester.ResponseData[T], error) {
+	return gritrequester.DoMsRequest[T](
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodPatch,
+			Path:   "/" + base.DomainName + "/edit/" + id,
+			Body:   data,
+		},
+		true,
+	)
+}
+
+func Delete[T any](
+	base *BaseApi,
+	id string,
+) (gritrequester.ResponseData[T], error) {
+	return gritrequester.DoMsRequest[T](
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodDelete,
+			Path:   "/" + base.DomainName + "/delete/" + id,
+			Body:   nil,
+		},
+		true,
+	)
+}
+
+func Custom[T any](
+	base *BaseApi,
+	path string,
+	method string,
+	body any,
+) (gritrequester.ResponseData[T], error) {
+	return gritrequester.DoMsRequest[T](
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: method,
+			Path:   "/" + base.DomainName + path,
+			Body:   body,
 		},
 		true,
 	)

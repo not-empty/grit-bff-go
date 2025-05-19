@@ -70,7 +70,7 @@ cp -R example mydomain
 ```sh
 func Get{YourDomain}ControllerInstance(cacheClient cache.CacheClient) *{YourDomain}.Controller {
 	{YourDomain}Service := &{YourDomain}.Service{
-		Api:   api.NewBaseApi[{YourDomain}.{YourDomain}](config.GetMSRequestState(), "{YourDomain}", "{YourDomain}"),
+		Api:   api.NewBaseApi(config.GetMSRequestState(), "{YourDomain}", "{YourDomain}"),
 		Cache: cacheClient,
 	}
 

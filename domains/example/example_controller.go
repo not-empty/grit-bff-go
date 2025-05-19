@@ -39,3 +39,14 @@ func (c *Controller) Register(w http.ResponseWriter, r *http.Request) {
 
 	requesttools.ResponseHandler(w, http.StatusCreated, response)
 }
+
+func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
+	response, err := c.service.List()
+
+	if err != nil {
+		requesttools.ResponseHandler(w, http.StatusInternalServerError, "Internal error")
+		return
+	}
+
+	requesttools.ResponseHandler(w, http.StatusOK, response)
+}
