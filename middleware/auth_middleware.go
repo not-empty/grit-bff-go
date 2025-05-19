@@ -10,7 +10,7 @@ import (
 
 type contextKey string
 
-const UserIDKey contextKey = "userID"
+const ReferenceIDKey contextKey = "referenceID"
 
 func AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -28,18 +28,18 @@ func AuthMiddleware(next http.Handler) http.Handler {
 
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		userID, _, err := jwtManager.ValidateToken(token, false)
+		referenceID, _, err := jwtManager.ValidateToken(token, false)
 		if err != nil {
 			http.Error(w, "Invalid or expired token", http.StatusUnauthorized)
 			return
 		}
 
-		if userID == "" {
+		if referenceID == "" {
 			http.Error(w, "Invalid token payload", http.StatusUnauthorized)
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), UserIDKey, userID)
+		ctx := context.WithValue(r.Context(), ReferenceIDKey, referenceID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
