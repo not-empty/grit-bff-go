@@ -7,14 +7,18 @@ import (
 	"strings"
 )
 
+type ContextOriginKey struct {
+	Origin string
+}
+
 func CorsMiddleware(next http.Handler) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		accessMethods := "POST, GET, OPTIONS, PUT, DELETE, PATCH"
-		accessHeaders := "Content-Type, Accept, Accept-Language, Authorization, X-Requested-With, Context, Suffix"
+		accessHeaders := "Content-Type, X-auth-token, Accept, Accept-Language, Authorization, X-Requested-With, Context, Suffix"
 
-		origin := r.Header.Get("Origin")
+		origin := removeHTTPPrefix(r.Header.Get("Origin"))
 		if origin != "" && isOriginAllowed(origin) {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Origin", r.Header.Get("Origin"))
 		}
 
 		w.Header().Set("Access-Control-Allow-Methods", accessMethods)
@@ -45,9 +49,29 @@ func isOriginAllowed(origin string) bool {
 	var allowedOrigins []string = strings.Split(os.Getenv("CORS_ENDPOINTS"), ",")
 
 	for _, allowedOrigin := range allowedOrigins {
-		if origin == allowedOrigin || allowedOrigin == "*" {
+		if checkDomain(origin, allowedOrigin) {
 			return true
 		}
 	}
 	return false
+}
+
+func checkDomain(origin string, allowedOrigin string) bool {
+	if allowedOrigin == "*" {
+		return true
+	}
+
+	if strings.HasPrefix(allowedOrigin, "*.") {
+		return strings.HasSuffix(origin, allowedOrigin[1:])
+	}
+
+	return origin == allowedOrigin
+}
+
+func removeHTTPPrefix(url string) string {
+	if strings.HasPrefix(url, "https://") {
+		return strings.TrimPrefix(url, "https://")
+	}
+
+	return strings.TrimPrefix(url, "http://")
 }

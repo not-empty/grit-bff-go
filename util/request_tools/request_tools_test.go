@@ -20,18 +20,18 @@ func TestValidateDate_ValidInput(t *testing.T) {
 	body := io.NopCloser(strings.NewReader(jsonStr))
 
 	var input SampleStruct
-	data, err := requesttools.ValidateData(body, input)
+	err := requesttools.ValidateData(body, &input)
 
 	if err != nil {
 		t.Errorf("Validate returned error %s", err.Error())
 	}
 
-	if data.Name != "John" {
-		t.Errorf("Expeted field name to be John and got: %s", data.Name)
+	if input.Name != "John" {
+		t.Errorf("Expeted field name to be John and got: %s", input.Name)
 	}
 
-	if data.Age != 30 {
-		t.Errorf("Expeted field age to be 30 and got: %d", data.Age)
+	if input.Age != 30 {
+		t.Errorf("Expeted field age to be 30 and got: %d", input.Age)
 	}
 }
 
@@ -40,7 +40,7 @@ func TestValidateDate_InvalidInput(t *testing.T) {
 	body := io.NopCloser(strings.NewReader(jsonStr))
 
 	var input SampleStruct
-	_, err := requesttools.ValidateData(body, input)
+	err := requesttools.ValidateData(body, &input)
 
 	if err == nil {
 		t.Error("Expected an error but got none")

@@ -1,6 +1,8 @@
 package example
 
 import (
+	"context"
+
 	"github.com/not-empty/grit-bff/api"
 	"github.com/not-empty/grit-bff/cache"
 
@@ -8,8 +10,8 @@ import (
 )
 
 type ServiceInterface interface {
-	Add(example ExampleRegister) (response gritrequester.ResponseData[api.CreateResponse], err error)
-	List() (response gritrequester.ResponseData[[]Example], err error)
+	Add(ctx context.Context, example ExampleRegister) (gritrequester.ResponseData[api.CreateResponse], error)
+	List(ctx context.Context) (gritrequester.ResponseData[[]Example], error)
 }
 
 type Service struct {
@@ -17,11 +19,19 @@ type Service struct {
 	Api   *api.BaseApi
 }
 
-func (s *Service) Add(example ExampleRegister) (response gritrequester.ResponseData[api.CreateResponse], err error) {
-	return api.Create(s.Api, example)
+func (s *Service) Add(ctx context.Context, example ExampleRegister) (gritrequester.ResponseData[api.CreateResponse], error) {
+	return api.Create(
+		ctx,
+		s.Api,
+		example,
+	)
 }
 
-func (s *Service) List() (response gritrequester.ResponseData[[]Example], err error) {
+func (s *Service) List(ctx context.Context) (gritrequester.ResponseData[[]Example], error) {
 	filters := ""
-	return api.List[Example](s.Api, filters)
+	return api.List[Example](
+		ctx,
+		s.Api,
+		filters,
+	)
 }

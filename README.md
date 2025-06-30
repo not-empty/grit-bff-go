@@ -97,4 +97,12 @@ Put all values in `.env` file
 
 ## Testing & Coverage
 
+Run all tests with coverage:
+```sh
+./run_test.sh
+```
+See `./coverage.html` for details.
+
+---
+
 If you are using a REST API software like Insomnia or Postman you can import the ./ops/rest_environment.json and ./ops/rest_collection.json files.
