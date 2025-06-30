@@ -18,10 +18,8 @@ func NewController(service ServiceInterface) *Controller {
 
 func (c *Controller) Register(w http.ResponseWriter, r *http.Request) {
 	var exampleRegister ExampleRegister
-	var err error
-	var response any
 
-	exampleRegister, err = requesttools.ValidateData(r.Body, exampleRegister)
+	err := requesttools.ValidateData(r.Body, &exampleRegister)
 	if err != nil {
 		requesttools.ResponseHandler(
 			w,
@@ -31,9 +29,13 @@ func (c *Controller) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response, err = c.service.Add(exampleRegister)
+	response, err := c.service.Add(r.Context(), exampleRegister)
 	if err != nil {
-		requesttools.ResponseHandler(w, http.StatusInternalServerError, "Internal error")
+		requesttools.ResponseHandler(
+			w,
+			http.StatusInternalServerError,
+			"Internal error",
+		)
 		return
 	}
 
@@ -41,12 +43,20 @@ func (c *Controller) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
-	response, err := c.service.List()
+	response, err := c.service.List(r.Context())
 
 	if err != nil {
-		requesttools.ResponseHandler(w, http.StatusInternalServerError, "Internal error")
+		requesttools.ResponseHandler(
+			w,
+			http.StatusInternalServerError,
+			"Internal error",
+		)
 		return
 	}
 
-	requesttools.ResponseHandler(w, http.StatusOK, response)
+	requesttools.ResponseHandler(
+		w,
+		http.StatusOK,
+		response,
+	)
 }

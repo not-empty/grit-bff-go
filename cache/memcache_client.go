@@ -9,6 +9,7 @@ import (
 type CacheClient interface {
 	Set(item *memcache.Item) error
 	Get(key string) (*memcache.Item, error)
+	Delete(key string) error
 	Ping() error
 }
 

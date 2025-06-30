@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	gritrequester "github.com/not-empty/grit-requester"
@@ -16,6 +17,10 @@ type CreateResponse struct {
 	ID string `json:"id"`
 }
 
+type BulkPayload struct {
+	IDs []string `json:"ids"`
+}
+
 func NewBaseApi(
 	State *gritrequester.RequesterObj,
 	ServiceName string,
@@ -28,11 +33,31 @@ func NewBaseApi(
 	}
 }
 
+func ListOne[T any](
+	ctx context.Context,
+	base *BaseApi,
+	filters string,
+) (gritrequester.ResponseData[T], error) {
+	return gritrequester.DoMsRequest[T](
+		ctx,
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodGet,
+			Path:   "/" + base.DomainName + "/list_one" + filters,
+			Body:   nil,
+		},
+		true,
+	)
+}
+
 func List[T any](
+	ctx context.Context,
 	base *BaseApi,
 	filters string,
 ) (gritrequester.ResponseData[[]T], error) {
 	return gritrequester.DoMsRequest[[]T](
+		ctx,
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,
@@ -44,20 +69,19 @@ func List[T any](
 	)
 }
 
-type BulkPayload struct {
-	IDs []string `json:"ids"`
-}
-
 func Bulk[T any](
+	ctx context.Context,
 	base *BaseApi,
 	ids []string,
+	fields string,
 ) (gritrequester.ResponseData[[]T], error) {
 	return gritrequester.DoMsRequest[[]T](
+		ctx,
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,
 			Method: http.MethodPost,
-			Path:   "/" + base.DomainName + "/bulk",
+			Path:   "/" + base.DomainName + "/bulk" + fields,
 			Body:   BulkPayload{IDs: ids},
 		},
 		true,
@@ -65,15 +89,23 @@ func Bulk[T any](
 }
 
 func GetOne[T any](
+	ctx context.Context,
 	base *BaseApi,
 	id string,
+	params ...string,
 ) (gritrequester.ResponseData[T], error) {
+	path := "/" + base.DomainName + "/detail/" + id
+	if len(params) > 0 {
+		path += params[0]
+	}
+
 	return gritrequester.DoMsRequest[T](
+		ctx,
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,
 			Method: http.MethodGet,
-			Path:   "/" + base.DomainName + "/detail/" + id,
+			Path:   path,
 			Body:   nil,
 		},
 		true,
@@ -81,10 +113,12 @@ func GetOne[T any](
 }
 
 func Create(
+	ctx context.Context,
 	base *BaseApi,
 	data any,
 ) (gritrequester.ResponseData[CreateResponse], error) {
 	return gritrequester.DoMsRequest[CreateResponse](
+		ctx,
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,
@@ -96,12 +130,14 @@ func Create(
 	)
 }
 
-func Update[T any](
+func Update(
+	ctx context.Context,
 	base *BaseApi,
 	id string,
 	data any,
-) (gritrequester.ResponseData[T], error) {
-	return gritrequester.DoMsRequest[T](
+) error {
+	_, err := gritrequester.DoMsRequest[any](
+		ctx,
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,
@@ -111,13 +147,17 @@ func Update[T any](
 		},
 		true,
 	)
+
+	return err
 }
 
-func Delete[T any](
+func Delete(
+	ctx context.Context,
 	base *BaseApi,
 	id string,
-) (gritrequester.ResponseData[T], error) {
-	return gritrequester.DoMsRequest[T](
+) error {
+	_, err := gritrequester.DoMsRequest[any](
+		ctx,
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,
@@ -127,6 +167,8 @@ func Delete[T any](
 		},
 		true,
 	)
+
+	return err
 }
 
 func Custom[T any](
@@ -136,6 +178,7 @@ func Custom[T any](
 	body any,
 ) (gritrequester.ResponseData[T], error) {
 	return gritrequester.DoMsRequest[T](
+		context.Background(),
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,

@@ -14,5 +14,9 @@ func NewController() *HealthController {
 }
 
 func (c *HealthController) Process(w http.ResponseWriter, r *http.Request) {
-	requesttools.ResponseHandler(w, http.StatusOK, "ok")
+	requesttools.ResponseHandler(
+		w,
+		http.StatusOK,
+		map[string]string{"status": "Ok"},
+	)
 }

@@ -2,6 +2,7 @@ package requesttools
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 
@@ -10,19 +11,25 @@ import (
 
 var validate *validator.Validate
 
-func ValidateData[T any](requestBody io.ReadCloser, data T) (T, error) {
+func ValidateData[T any](requestBody io.ReadCloser, data *T) error {
+	defer requestBody.Close()
+
+	if data == nil {
+		return fmt.Errorf("data cannot be nil")
+	}
+
 	if validate == nil {
 		validate = validator.New(validator.WithRequiredStructEnabled())
 	}
 
 	decoder := json.NewDecoder(requestBody)
-	err := decoder.Decode(&data)
+	err := decoder.Decode(data)
 
 	if err != nil {
-		return data, err
+		return err
 	}
 
-	return data, validate.Struct(data)
+	return validate.Struct(data)
 }
 
 func ResponseHandler(w http.ResponseWriter, statusCode int, content any) {
@@ -52,6 +59,8 @@ func ResponseHandler(w http.ResponseWriter, statusCode int, content any) {
 }
 
 func execResponse(w http.ResponseWriter, statusCode int, content []byte) {
+	w.Header().Set("Content-Type", "application/json")
+
 	w.WriteHeader(statusCode)
 	w.Write(content)
 }
