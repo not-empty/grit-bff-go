@@ -3,6 +3,7 @@ package authjwt
 import (
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"time"
 
@@ -26,6 +27,14 @@ func NewDefaultJwtManager() (JwtManager, error) {
 		return nil, fmt.Errorf("JWT_SECRET is not set")
 	}
 	return &DefaultJwtManager{Secret: secret}, nil
+}
+
+func InitAuth() {
+	jwtManager, err := NewDefaultJwtManager()
+	if err != nil {
+		log.Fatalln("Error initializing jwt manager:", err)
+	}
+	SetJwtManager(jwtManager)
 }
 
 func SetJwtManager(jwtInstance JwtManager) {

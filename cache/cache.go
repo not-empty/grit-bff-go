@@ -3,6 +3,8 @@ package cache
 import (
 	"context"
 	"fmt"
+	"log"
+	"os"
 
 	"github.com/bradfitz/gomemcache/memcache"
 )
@@ -12,6 +14,14 @@ type CacheClient interface {
 	Get(ctx context.Context, key string) (*memcache.Item, error)
 	Ping() error
 	Delete(ctx context.Context, key string) error
+}
+
+func InitCache(useOtel bool) CacheClient {
+	client, err := MemcacheConnect(os.Getenv("MEMCACHE_HOST"), useOtel)
+	if err != nil {
+		log.Fatalln("Error connecting to memcache:", err)
+	}
+	return client
 }
 
 func MemcacheConnect(host string, useOTEL bool) (CacheClient, error) {
