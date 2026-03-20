@@ -1,6 +1,7 @@
 package config
 
 import (
+	"net/http"
 	"os"
 
 	gritrequester "github.com/not-empty/grit-requester"
@@ -9,7 +10,7 @@ import (
 var confs gritrequester.StaticConfig
 var requestState *gritrequester.RequesterObj
 
-func SetMSConfig() {
+func SetMSConfig(client *http.Client) {
 	confs = gritrequester.StaticConfig{}
 
 	confs.Set("example", gritrequester.MSAuthConf{
@@ -19,7 +20,7 @@ func SetMSConfig() {
 		BaseUrl: os.Getenv("SERVICE_EXAMPLE_URL"),
 	})
 
-	requestState = gritrequester.NewRequestObj(confs)
+	requestState = gritrequester.NewRequestObjWithClient(confs, client)
 }
 
 func GetMSRequestState() *gritrequester.RequesterObj {

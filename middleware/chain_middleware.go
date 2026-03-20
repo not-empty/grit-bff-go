@@ -9,6 +9,13 @@ func ClosedChain(handler http.HandlerFunc) http.Handler {
 	)
 }
 
+func NoAuthRequiredChain(handler http.HandlerFunc) http.Handler {
+	return Chain(
+		handler,
+		AuthNoRequiredMiddleware,
+	)
+}
+
 func Chain(handler http.Handler, middlewares ...func(http.Handler) http.Handler) http.Handler {
 	for i := len(middlewares) - 1; i >= 0; i-- {
 		handler = middlewares[i](handler)

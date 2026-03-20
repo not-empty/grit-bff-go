@@ -1,45 +1,43 @@
 package main
 
 import (
-	"log"
+	"context"
+	"net"
+	"net/http"
 	"os"
+	"time"
 
-	"github.com/joho/godotenv"
-	"github.com/not-empty/grit-bff/cache"
 	"github.com/not-empty/grit-bff/config"
-	"github.com/not-empty/grit-bff/middleware"
-	"github.com/not-empty/grit-bff/routes"
-	"github.com/not-empty/grit-bff/server"
-	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
 )
 
+var baseTransport = &http.Transport{
+	Proxy: http.ProxyFromEnvironment,
+	DialContext: (&net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+	}).DialContext,
+	ForceAttemptHTTP2:     true,
+	MaxIdleConns:          100,
+	IdleConnTimeout:       90 * time.Second,
+	TLSHandshakeTimeout:   10 * time.Second,
+	ExpectContinueTimeout: 1 * time.Second,
+	MaxIdleConnsPerHost:   20,
+}
+
 func main() {
-	err := godotenv.Load()
-	if err != nil {
-		log.Fatalln("Error loading .env file")
+	initConfig()
+
+	useOtel := os.Getenv("USE_OTEL") == "true"
+	if useOtel {
+		shutdown := initObservability()
+		defer shutdown(context.Background())
 	}
 
-	memcacheClient, err := cache.MemcacheConnect(os.Getenv("MEMCACHE_HOST"))
-	if err != nil {
-		log.Fatalln("Error to connect to memcache")
-	}
+	memcacheClient := initCache(useOtel)
+	initAuth()
 
-	jwtManager, err := authjwt.NewDefaultJwtManager()
-	if err != nil {
-		log.Fatalln("Error initialize jwt manager", err.Error())
-	}
+	httpClient := setupHTTPClient(useOtel)
+	config.SetMSConfig(httpClient)
 
-	authjwt.SetJwtManager(jwtManager)
-	config.SetMSConfig()
-
-	app := server.NewAPIServer(":8080")
-
-	router := routes.GetRoutes(memcacheClient)
-	app.SetRouter(router)
-
-	app.SetMiddlewares(middleware.RecoverMiddleware)
-	app.SetMiddlewares(middleware.RequestLoggerMiddleware)
-	app.SetMiddlewares(middleware.CorsMiddleware)
-
-	app.Run()
+	startServer(memcacheClient, useOtel)
 }

@@ -18,7 +18,7 @@ func NewController(service ServiceInterface) *Controller {
 }
 
 func (c *Controller) Login(w http.ResponseWriter, r *http.Request) {
-	token, refreshToken, err := c.service.Login()
+	token, refreshToken, err := c.service.Login(r.Context())
 	if err != nil {
 		requesttools.ResponseHandler(w, http.StatusUnauthorized, "Invalid Credentials")
 		return
@@ -49,13 +49,10 @@ func (c *Controller) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	newToken, err := c.service.Refresh(cookie.Value)
-	if err != nil {
-		requesttools.ResponseHandler(w, http.StatusUnauthorized, "Error to generate new token")
-		return
-	}
+	newToken, err := c.service.Refresh(r.Context(), cookie.Value)
 
 	tokenResponse := make(map[string]string)
 	tokenResponse["token"] = newToken
-	requesttools.ResponseHandler(w, http.StatusOK, tokenResponse)
+
+	requesttools.Response(w, http.StatusOK, tokenResponse, err)
 }
