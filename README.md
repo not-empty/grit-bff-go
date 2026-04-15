@@ -9,7 +9,7 @@ Grit BFF is a project to assist any frontend client type to using [Grit](https:/
 ### 1. Clone
 
 ```bash
-git clone https://github.com/not-empty/grit-bff.git
+git clone https://github.com/not-empty/grit-bff-go.git
 ```
 
 ### 2. Docker Compose
