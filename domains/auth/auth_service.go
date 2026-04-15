@@ -1,18 +1,21 @@
 package auth
 
 import (
-	"fmt"
+	"context"
+	"net/http"
 	"time"
 
 	"github.com/bradfitz/gomemcache/memcache"
 	"github.com/not-empty/grit-bff/cache"
+	customerror "github.com/not-empty/grit-bff/server/custom_error"
 
 	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
+	"github.com/not-empty/grit-bff/util/logger"
 )
 
 type ServiceInterface interface {
-	Login() (token string, refreshToken string, err error)
-	Refresh(refreshToken string) (newAccessToken string, err error)
+	Login(ctx context.Context) (token string, refreshToken string, err error)
+	Refresh(ctx context.Context, refreshToken string) (newAccessToken string, err error)
 }
 
 type Service struct {
@@ -20,48 +23,68 @@ type Service struct {
 	JwtManager authjwt.JwtManager
 }
 
-func (s *Service) Login() (token string, refreshToken string, err error) {
+func (s *Service) Login(ctx context.Context) (token string, refreshToken string, err error) {
 	/*
 	 * Bussiness rules from login
 	 */
 	token, err = s.JwtManager.GenerateToken("referenceID", 15*time.Minute, false)
 	if err != nil {
+		logger.Error("auth_service", "Login", "Error to generate auth token", err)
 		return "", "", err
 	}
 
-	refreshToken, _ = s.JwtManager.GenerateToken("referenceID", 12*time.Hour, true)
+	refreshToken, err = s.JwtManager.GenerateToken("referenceID", 12*time.Hour, true)
 
-	err = s.Cache.Set(&memcache.Item{
+	if err != nil {
+		logger.Error("auth_service", "Login", "Error to generate refresh token", err)
+	}
+
+	err = s.Cache.Set(ctx, &memcache.Item{
 		Key:        refreshToken,
 		Value:      []byte("referenceID"),
 		Expiration: int32(43200), //12 hours
 	})
 
+	if err != nil {
+		logger.Error("auth_service", "Login", "Error to set refresh token on memcache", err)
+	}
+
 	return token, refreshToken, err
 }
 
-func (s *Service) Refresh(refreshToken string) (newAccessToken string, err error) {
+func (s *Service) Refresh(ctx context.Context, refreshToken string) (newAccessToken string, err error) {
 	referenceID, timeLeft, err := s.JwtManager.ValidateToken(refreshToken, true)
 	if err != nil || timeLeft == 0 {
-		return "", fmt.Errorf("invalid refresh token: %w", err)
+		return "", &customerror.CustomError{
+			StatusCode: http.StatusUnauthorized,
+			Message:    "invalid refresh token",
+		}
 	}
 
-	_, err = s.Cache.Get(refreshToken)
+	_, err = s.Cache.Get(ctx, refreshToken)
 	if err != nil {
 		if err == memcache.ErrCacheMiss {
-			return "", fmt.Errorf("refresh token not found or expired")
+			return "", &customerror.CustomError{
+				StatusCode: http.StatusUnauthorized,
+				Message:    "invalid refresh token",
+			}
 		}
 
-		return "", fmt.Errorf("error accessing cache: %w", err)
+		logger.Error("auth_service", "Refresh", "Error to get refresh token from cache", err)
+		return "", err
 	}
 
 	if referenceID == "" {
-		return "", fmt.Errorf("invalid token payload")
+		return "", &customerror.CustomError{
+			StatusCode: http.StatusUnauthorized,
+			Message:    "invalid refresh token",
+		}
 	}
 
 	newAccessToken, err = s.JwtManager.GenerateToken(referenceID, 15*time.Minute, false)
 	if err != nil {
-		return "", fmt.Errorf("could not generate new access token: %w", err)
+		logger.Error("auth_service", "Refresh", "Error to generate auth token", err)
+		return "", err
 	}
 
 	return newAccessToken, nil

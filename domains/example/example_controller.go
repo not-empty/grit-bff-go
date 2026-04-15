@@ -3,6 +3,7 @@ package example
 import (
 	"net/http"
 
+	"github.com/not-empty/grit-bff/models"
 	requesttools "github.com/not-empty/grit-bff/util/request_tools"
 )
 
@@ -17,7 +18,7 @@ func NewController(service ServiceInterface) *Controller {
 }
 
 func (c *Controller) Register(w http.ResponseWriter, r *http.Request) {
-	var exampleRegister ExampleRegister
+	var exampleRegister models.ExampleRegister
 
 	err := requesttools.ValidateData(r.Body, &exampleRegister)
 	if err != nil {
@@ -30,33 +31,19 @@ func (c *Controller) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response, err := c.service.Add(r.Context(), exampleRegister)
-	if err != nil {
-		requesttools.ResponseHandler(
-			w,
-			http.StatusInternalServerError,
-			"Internal error",
-		)
-		return
-	}
-
-	requesttools.ResponseHandler(w, http.StatusCreated, response)
+	requesttools.Response(w, http.StatusCreated, response, err)
 }
 
 func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
+	// Get the ID seted by auth middleware in context
+	// referenceID := requesttools.GetReferenceID(r.Context())
+
 	response, err := c.service.List(r.Context())
+	requesttools.Response(w, http.StatusOK, response, err)
+}
 
-	if err != nil {
-		requesttools.ResponseHandler(
-			w,
-			http.StatusInternalServerError,
-			"Internal error",
-		)
-		return
-	}
-
-	requesttools.ResponseHandler(
-		w,
-		http.StatusOK,
-		response,
-	)
+func (c *Controller) Get(w http.ResponseWriter, r *http.Request) {
+	ID := r.PathValue("id")
+	response, err := c.service.Get(r.Context(), ID)
+	requesttools.Response(w, http.StatusOK, response, err)
 }

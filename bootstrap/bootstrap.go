@@ -3,9 +3,7 @@ package bootstrap
 import (
 	"log"
 
-	"github.com/not-empty/grit-bff/api"
 	"github.com/not-empty/grit-bff/cache"
-	"github.com/not-empty/grit-bff/config"
 	"github.com/not-empty/grit-bff/domains/auth"
 	"github.com/not-empty/grit-bff/domains/example"
 
@@ -27,8 +25,10 @@ func GetAuthControllerInstance(cacheClient cache.CacheClient) *auth.Controller {
 }
 
 func GetExampleControllerInstance(cacheClient cache.CacheClient) *example.Controller {
+	apis := GetAPIs()
+
 	exampleService := &example.Service{
-		Api:   api.NewBaseApi(config.GetMSRequestState(), "example", "example"),
+		Api:   apis.ExampleApi,
 		Cache: cacheClient,
 	}
 

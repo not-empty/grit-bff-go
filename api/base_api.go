@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/not-empty/grit-bff/models"
 	gritrequester "github.com/not-empty/grit-requester"
 )
 
@@ -33,24 +34,6 @@ func NewBaseApi(
 	}
 }
 
-func ListOne[T any](
-	ctx context.Context,
-	base *BaseApi,
-	filters string,
-) (gritrequester.ResponseData[T], error) {
-	return gritrequester.DoMsRequest[T](
-		ctx,
-		base.State,
-		gritrequester.MsRequest{
-			MSName: base.ServiceName,
-			Method: http.MethodGet,
-			Path:   "/" + base.DomainName + "/list_one" + filters,
-			Body:   nil,
-		},
-		true,
-	)
-}
-
 func List[T any](
 	ctx context.Context,
 	base *BaseApi,
@@ -63,6 +46,42 @@ func List[T any](
 			MSName: base.ServiceName,
 			Method: http.MethodGet,
 			Path:   "/" + base.DomainName + "/list" + filters,
+			Body:   nil,
+		},
+		true,
+	)
+}
+
+func ListDead[T any](
+	ctx context.Context,
+	base *BaseApi,
+	filters string,
+) (gritrequester.ResponseData[[]T], error) {
+	return gritrequester.DoMsRequest[[]T](
+		ctx,
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodGet,
+			Path:   "/" + base.DomainName + "/dead_list" + filters,
+			Body:   nil,
+		},
+		true,
+	)
+}
+
+func ListOne[T any](
+	ctx context.Context,
+	base *BaseApi,
+	filters string,
+) (gritrequester.ResponseData[T], error) {
+	return gritrequester.DoMsRequest[T](
+		ctx,
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodGet,
+			Path:   "/" + base.DomainName + "/list_one" + filters,
 			Body:   nil,
 		},
 		true,
@@ -151,6 +170,25 @@ func Update(
 	return err
 }
 
+func Undelete(
+	ctx context.Context,
+	base *BaseApi,
+	id string,
+) error {
+	_, err := gritrequester.DoMsRequest[any](
+		ctx,
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodPatch,
+			Path:   "/" + base.DomainName + "/undelete/" + id,
+		},
+		true,
+	)
+
+	return err
+}
+
 func Delete(
 	ctx context.Context,
 	base *BaseApi,
@@ -171,14 +209,57 @@ func Delete(
 	return err
 }
 
+func BulkAdd(
+	ctx context.Context,
+	base *BaseApi,
+	data any,
+) (any, error) {
+	return gritrequester.DoMsRequest[any](
+		ctx,
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodPost,
+			Path:   "/" + base.DomainName + "/bulk_add",
+			Body:   data,
+		},
+		true,
+	)
+}
+
+func SelectRaw[T any](
+	ctx context.Context,
+	base *BaseApi,
+	query string,
+	data any,
+) (gritrequester.ResponseData[T], error) {
+	body := models.SelectRaw{
+		Query:  query,
+		Params: data,
+	}
+
+	return gritrequester.DoMsRequest[T](
+		ctx,
+		base.State,
+		gritrequester.MsRequest{
+			MSName: base.ServiceName,
+			Method: http.MethodPost,
+			Path:   "/" + base.DomainName + "/select_raw",
+			Body:   body,
+		},
+		true,
+	)
+}
+
 func Custom[T any](
+	ctx context.Context,
 	base *BaseApi,
 	path string,
 	method string,
 	body any,
 ) (gritrequester.ResponseData[T], error) {
 	return gritrequester.DoMsRequest[T](
-		context.Background(),
+		ctx,
 		base.State,
 		gritrequester.MsRequest{
 			MSName: base.ServiceName,

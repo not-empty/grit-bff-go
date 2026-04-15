@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 
@@ -11,35 +12,44 @@ import (
 	"github.com/not-empty/grit-bff/routes"
 	"github.com/not-empty/grit-bff/server"
 	authjwt "github.com/not-empty/grit-bff/util/auth_jwt"
+	"github.com/not-empty/grit-bff/util/metrics"
+	"github.com/not-empty/grit-bff/util/network"
 )
 
 func main() {
-	err := godotenv.Load()
-	if err != nil {
-		log.Fatalln("Error loading .env file")
+	if err := godotenv.Load(); err != nil {
+		log.Fatalln("Error loading .env file", err.Error())
 	}
 
-	memcacheClient, err := cache.MemcacheConnect(os.Getenv("MEMCACHE_HOST"))
-	if err != nil {
-		log.Fatalln("Error to connect to memcache")
+	useOtel := os.Getenv("USE_OTEL") == "true"
+	if useOtel {
+		shutdown := metrics.InitObservability()
+		defer shutdown(context.Background())
 	}
 
-	jwtManager, err := authjwt.NewDefaultJwtManager()
-	if err != nil {
-		log.Fatalln("Error initialize jwt manager", err.Error())
-	}
+	memcacheClient := cache.InitCache(useOtel)
+	authjwt.InitAuth()
 
-	authjwt.SetJwtManager(jwtManager)
-	config.SetMSConfig()
+	httpClient := network.SetupHTTPClient(useOtel)
+	config.SetMSConfig(httpClient)
 
+	StartServer(memcacheClient, useOtel)
+}
+
+func StartServer(cacheClient cache.CacheClient, useOtel bool) {
 	app := server.NewAPIServer(":8080")
 
-	router := routes.GetRoutes(memcacheClient)
+	router := routes.GetRoutes(cacheClient)
 	app.SetRouter(router)
 
+	// Default middlwares
 	app.SetMiddlewares(middleware.RecoverMiddleware)
 	app.SetMiddlewares(middleware.RequestLoggerMiddleware)
 	app.SetMiddlewares(middleware.CorsMiddleware)
+
+	if useOtel {
+		app.SetMiddlewares(middleware.OTelMiddleware)
+	}
 
 	app.Run()
 }
